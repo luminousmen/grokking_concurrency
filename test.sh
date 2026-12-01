@@ -68,6 +68,6 @@ scripts=(
 # Many cool
 for script in "${scripts[@]}"
 do
-	(python3.9 "$script") #&
+	(python3 "$script") #&
 done
 wait
