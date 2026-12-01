@@ -30,14 +30,11 @@ class Future:
         self.done = True
         self.result = result
 
-    def __iter__(self) -> Future:
-        """Return self as an iterator."""
-        return self
-
-    def __next__(self) -> Result:
+    def __next__(self) -> Coroutine:
+        """Return the task that needs to be completed before a future is done."""
         if not self.done:
-            raise StopIteration
-        return self.result
+            return self.coroutine
+        raise StopIteration
 
 
 class EventLoop:
@@ -50,11 +47,9 @@ class EventLoop:
 
     def run_coroutine(self, task: T.Callable) -> None:
         future = task()
-        future.set_coroutine(task)
         try:
-            next(future)
+            task = next(future)
             if not future.done:
-                future.set_coroutine(task)
                 self.add_coroutine(task)
         except StopIteration:
             return
@@ -65,35 +60,38 @@ class EventLoop:
             self.run_coroutine(self.tasks.popleft())
 
 
-def cook(on_done: T.Callable[[Burger], None]) -> None:
+def cook(on_done: T.Callable[[Burger], Future]) -> Future:
     """Simulate cooking a burger."""
     burger: str = f"Burger #{randint(1, 10)}"
     print(f"{burger} is cooked!")
-    on_done(burger)
+    return on_done(burger)
 
 
-def cashier(burger: Burger, on_done: T.Callable[[Burger], None]) -> None:
+def cashier(burger: Burger, on_done: T.Callable[[Burger], Future]) -> Future:
     """Simulate cashier"""
-    print("Burger is ready for pick up!")
-    on_done(burger)
+    print(f"{burger} is ready for pick up!")
+    return on_done(burger)
 
 
 def order_burger() -> Future:
     """Places an order for a burger."""
     order = Future()
 
-    def on_cook_done(burger: Burger) -> None:
+    def on_cook_done(burger: Burger) -> Future:
         cashier(burger, on_cashier_done)
+        return order
 
-    def on_cashier_done(burger: Burger) -> None:
+    def on_cashier_done(burger: Burger) -> Future:
         print(f"{burger}? That's me! Mmmmmm!")
         order.set_result(burger)
+        return order
 
-    cook(on_cook_done)
+    order.set_coroutine(lambda: cook(on_cook_done))
     return order
 
 
 if __name__ == "__main__":
     event_loop = EventLoop()
-    event_loop.add_coroutine(order_burger)
+    for _ in range(3):
+        event_loop.add_coroutine(order_burger)
     event_loop.run_forever()
