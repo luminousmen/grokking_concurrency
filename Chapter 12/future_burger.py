@@ -60,14 +60,14 @@ class EventLoop:
             self.run_coroutine(self.tasks.popleft())
 
 
-def cook(on_done: T.Callable[[Burger], None]) -> Future:
+def cook(on_done: T.Callable[[Burger], Future]) -> Future:
     """Simulate cooking a burger."""
     burger: str = f"Burger #{randint(1, 10)}"
     print(f"{burger} is cooked!")
     return on_done(burger)
 
 
-def cashier(burger: Burger, on_done: T.Callable[[Burger], None]) -> Future:
+def cashier(burger: Burger, on_done: T.Callable[[Burger], Future]) -> Future:
     """Simulate cashier"""
     print(f"{burger} is ready for pick up!")
     return on_done(burger)
